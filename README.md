@@ -1,10 +1,8 @@
-# Sousa Consultoria · Portfólio de Dados, BI e IA
+ Portfólio de Dados, BI e IA
 
 Painéis que viram rotina de gestão, pipelines que rodam sozinhos e IA que trabalha junto com o time.
 
 Todos os projetos usam uma mesma empresa fictícia de distribuição de alimentos, com dados simulados, para mostrar como as áreas se conectam: vendas, finanças, logística, estoque, pessoas, marketing e diretoria.
-
-🌐 **Site:** [consultoriasousa.com](https://consultoriasousa.com/#projetos)
 
 > Os dashboards abrem em modo de visualização interativa no Power BI. Os arquivos editáveis, as bases e os scripts ficam em repositório privado. Se quiser ver algum projeto mais a fundo, entre em contato.
 
