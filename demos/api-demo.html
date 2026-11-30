@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integração entre sistemas — demonstração | Sousa Consultoria</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; background: #F3F6FC; color: #0A1A4A; overflow: hidden; }
+  .wrap { height: 100%; display: grid; grid-template-columns: minmax(230px, 0.55fr) 1.45fr; gap: 3vw; padding: 3.5vh 3.5vw; }
+  .side { align-self: start; padding-top: 2vh; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1C52B8; border: 1px solid #1C52B8; padding: .55em 1.3em; border-radius: 30px; }
+  h1 { margin-top: 2vh; font-size: clamp(20px, 2vw, 32px); line-height: 1.15; font-weight: 800; }
+  h1 span { color: #1C52B8; }
+  .lead { margin-top: 1.4vh; font-size: clamp(13px, 1vw, 15px); line-height: 1.6; color: #6B7A99; }
+  .stack { margin-top: 2.4vh; display: flex; flex-wrap: wrap; gap: 6px; }
+  .stack span { font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 8px; background: #fff; border: 1px solid #E3E8F2; color: #0F2A6E; }
+  .note { margin-top: 1.6vh; font-size: 11.5px; color: #8A97B5; }
+  .win { align-self: center; height: min(93vh, 860px); display: flex; flex-direction: column; background: #fff; border: 1px solid #E3E8F2; border-radius: 16px; overflow: hidden;
+         box-shadow: 0 24px 50px -30px rgba(15,42,110,.45); min-width: 0; }
+  .head { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #0F2A6E; color: #fff; }
+  .head img { width: 30px; height: 30px; object-fit: contain; }
+  .head h3 { font-size: 14px; font-weight: 700; line-height: 1.2; }
+  .head h3 small { display: block; font-size: 11.5px; font-weight: 500; color: rgba(255,255,255,.7); }
+  .head p { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .head p i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.25); animation: blink 1.4s infinite; }
+  .mono { font-family: Consolas, "Cascadia Mono", "SFMono-Regular", monospace; }
+  @keyframes blink { 50% { opacity: .35; } }
+  @keyframes fadein { from { opacity: 0; transform: translateY(3px); } }
+  @keyframes flow { to { stroke-dashoffset: -12; } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(28,82,184,.35); } 100% { box-shadow: 0 0 0 12px rgba(28,82,184,0); } }
+
+  /* fluxos */
+  .tabs { flex: none; display: flex; gap: 6px; padding: 12px 16px 0; background: #F7F9FD; flex-wrap: wrap; }
+  .tabs span { font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid #D5DCEA; background: #fff; color: #6B7A99; transition: all .3s; }
+  .tabs span.on { background: #0F2A6E; border-color: #0F2A6E; color: #fff; }
+  .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; padding: 12px 16px 14px; background: #F7F9FD; }
+  .card { background: #fff; border: 1px solid #E3E8F2; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+  .card h4 { flex: none; font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #8A97B5; }
+
+  /* mapa de sistemas */
+  .hub { position: relative; flex: 1; min-height: 0; margin-top: 6px; }
+  .hub svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .hub line { stroke: #D5DCEA; stroke-width: 1.6; transition: stroke .3s; }
+  .hub line.live { stroke: #1C52B8; stroke-dasharray: 6 6; animation: flow .6s linear infinite; }
+  .hub line.ok { stroke: #9FD8B3; } .hub line.err { stroke: #F59E0B; stroke-dasharray: 4 5; }
+  .hub .pk { fill: #1C52B8; } .hub .pk.err { fill: #F59E0B; }
+  .sys { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 5px; width: 92px; text-align: center; z-index: 1; }
+  .sys .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #fff; border: 1.5px solid #D5DCEA; color: #6B7A99; transition: all .3s; }
+  .sys .ic svg { width: 22px; height: 22px; position: static; }
+  .sys b { font-size: 11.5px; font-weight: 700; line-height: 1.2; color: #0F2A6E; }
+  .sys small { display: block; font-size: 10px; font-weight: 500; color: #8A97B5; }
+  .sys.on .ic { border-color: #1C52B8; color: #1C52B8; background: #EEF4FF; animation: pulse 1s ease-out infinite; }
+  .sys.ok .ic { border-color: #16A34A; color: #16A34A; background: #F0FDF4; }
+  .sys.err .ic { border-color: #F59E0B; color: #B45309; background: #FFFBEB; }
+  .core { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; padding: 10px 14px; border-radius: 14px; background: #0F2A6E; color: #fff; text-align: center; box-shadow: 0 10px 24px -12px rgba(15,42,110,.6); }
+  .core b { display: block; font-size: 12.5px; font-weight: 800; }
+  .core small { display: block; margin-top: 2px; font-size: 10px; color: rgba(255,255,255,.7); }
+  .core.on { animation: pulse 1s ease-out infinite; }
+
+  /* mensagem */
+  .req { flex: none; margin-top: 8px; display: flex; gap: 8px; align-items: center; font: 11.5px/1.45 Consolas, "Cascadia Mono", monospace; min-height: 22px; }
+  .req b { flex: none; padding: 1px 7px; border-radius: 5px; background: #1C52B8; color: #fff; font-weight: 700; font-size: 10.5px; }
+  .req b.hook { background: #7C3AED; } .req b.put, .req b.patch { background: #0E7490; } .req b.post { background: #16A34A; }
+  .req span { color: #0F2A6E; overflow-wrap: anywhere; }
+  .route { flex: none; margin-top: 4px; font-size: 11.5px; color: #6B7A99; min-height: 17px; }
+  .route strong { color: #0F2A6E; }
+  pre { flex: none; margin-top: 8px; height: 104px; overflow: hidden; padding: 10px 12px; border-radius: 10px; background: #0F2A6E; color: #CFE3FF; font: 11px/1.5 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; }
+  pre .k { color: #8EC5FF; } pre .v { color: #FDE68A; }
+  .resp { flex: none; margin-top: 6px; font-size: 12px; color: #6B7A99; min-height: 18px; }
+  .resp em { font-style: normal; font-weight: 700; color: #16A34A; } .resp em.w { color: #B45309; }
+  .steps { flex: 1; min-height: 0; margin-top: 10px; list-style: none; display: flex; flex-direction: column; gap: 5px; overflow: hidden; }
+  .steps li { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #8A97B5; animation: fadein .3s ease both; }
+  .steps li i { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 1.5px solid #D5DCEA; display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 800; color: #fff; }
+  .steps li.run { color: #1C52B8; } .steps li.run i { border-color: #1C52B8; animation: blink .8s infinite; }
+  .steps li.ok { color: #0A1A4A; } .steps li.ok i { background: #16A34A; border-color: #16A34A; }
+  .steps li.err { color: #B45309; } .steps li.err i { background: #F59E0B; border-color: #F59E0B; }
+
+  .kpis { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #E3E8F2; background: #fff; }
+  .kpis div { padding: 9px 16px; border-left: 1px solid #F0F3F9; min-width: 0; } .kpis div:first-child { border-left: 0; }
+  .kpis small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8A97B5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpis strong { display: block; margin-top: 2px; font-size: 17px; font-weight: 800; color: #0F2A6E; }
+
+  @media (max-width: 860px) {
+    .wrap { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 10px; padding: 12px; }
+    .side { padding: 0; } .tag, .lead, .stack, .note { display: none; } h1 { margin: 0; font-size: 17px; }
+    .win { height: auto; min-height: 0; align-self: stretch; } .head p { font-size: 11px; }
+    .body { gap: 8px; padding: 8px; } .tabs span { font-size: 10.5px; padding: 4px 9px; }
+    .sys { width: 92px; } .sys .ic { width: 36px; height: 36px; } .sys .ic svg { width: 18px; height: 18px; } .sys b { font-size: 10.5px; } .sys small { display: none; }
+    pre { height: 92px; font-size: 10px; }
+  }
+  @media (max-height: 560px) {
+    .head { padding: 7px 14px; } .head img { width: 24px; height: 24px; } .head h3 { font-size: 13px; } .head h3 small { font-size: 10.5px; }
+    .tabs { padding-top: 8px; } .body { padding: 8px 12px 8px; gap: 10px; } .card { padding: 9px 11px; }
+    .sys .ic { width: 34px; height: 34px; border-radius: 10px; } .sys .ic svg { width: 17px; height: 17px; } .sys small { display: none; } .sys { gap: 3px; }
+    .core { padding: 7px 10px; } .core b { font-size: 11px; } .core small { font-size: 9px; }
+    pre { height: 70px; font-size: 10px; line-height: 1.35; padding: 7px 10px; } .route { display: none; } .resp { margin-top: 4px; } .steps { gap: 2px; margin-top: 4px; } .steps li { font-size: 11px; } .steps li i { width: 14px; height: 14px; font-size: 9px; }
+    .kpis div { padding: 5px 14px; } .kpis small { font-size: 9px; } .kpis strong { font-size: 14px; }
+  }
+  @media (max-height: 560px) and (max-width: 860px) { .wrap { gap: 8px; padding: 10px 12px; } h1 { font-size: 15px; } }
+
+  /* celular */
+  @media (max-width: 560px) {
+    body { overflow: auto; }
+    .wrap { height: auto; min-height: 100%; align-content: start; }
+    .win { height: auto; align-self: start; }
+    .head p span { display: none; }
+    .body { grid-template-columns: 1fr; }
+    .hub { height: 230px; flex: none; }
+    .sys { width: 86px; }
+    .kpis { grid-template-columns: 1fr 1fr; } .kpis div:nth-child(3) { border-left: 0; border-top: 1px solid #F0F3F9; } .kpis div:nth-child(4) { border-top: 1px solid #F0F3F9; }
+  }
+  /* modo print (capa do card no celular) */
+  body.print .side, body.print .head p, body.print .kpis { display: none; }
+  body.print .wrap { padding: 0; display: block; background: #fff; }
+  body.print .win { border-radius: 0; border: 0; box-shadow: none; height: 100vh; }
+  body.print .body { flex: 1; grid-template-rows: 1fr auto; }
+  body.print .hub { height: auto; flex: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="side">
+    <span class="tag">Engenharia de Dados</span>
+    <h1>Seus <span>sistemas</span> conversando sozinhos.</h1>
+    <p class="lead">Loja, ERP, CRM, pagamentos, logística e BI trocando dados em tempo real por APIs e webhooks. Sem planilha no meio, sem digitar a mesma informação duas vezes, e com retentativa automática quando algum sistema cai.</p>
+    <div class="stack"><span>APIs REST</span><span>Webhooks</span><span>Filas e retentativas</span><span>Monitoramento</span></div>
+    <p class="note">Integramos qualquer sistema que tenha API, banco de dados ou arquivo. Exemplo ilustrativo.</p>
+  </section>
+
+  <div class="win">
+    <div class="head"><img src="data:image/png;base64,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" alt="Sousa Consultoria"><h3>Sousa Consultoria<small>Integração entre sistemas · APIs e webhooks</small></h3><p><i></i><span id="status">conectando…</span></p></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="body">
+      <div class="card">
+        <h4>Mapa de integrações</h4>
+        <div class="hub" id="hub">
+          <svg id="lines"></svg>
+          <div class="core" id="core"><b>Camada de integração</b><small>APIs · webhooks · filas</small></div>
+        </div>
+      </div>
+      <div class="card">
+        <h4>Mensagem</h4>
+        <div class="req"><b id="method">—</b><span id="url"></span></div>
+        <div class="route" id="route"></div>
+        <pre id="json"></pre>
+        <div class="resp" id="resp"></div>
+        <ol class="steps" id="steps"></ol>
+      </div>
+    </div>
+    <div class="kpis">
+      <div><small>Sistemas conectados</small><strong>6</strong></div>
+      <div><small>Mensagens hoje</small><strong id="k-msg">12.480</strong></div>
+      <div><small>Taxa de sucesso</small><strong>99,8%</strong></div>
+      <div><small>Retentativas automáticas</small><strong id="k-retry">14</strong></div>
+    </div>
+  </div>
+</div>
+
+<script>
+if (/[?&]print/.test(location.search)) document.body.classList.add('print');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const $ = id => document.getElementById(id);
+const I = {
+  loja: '<path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
+  erp: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11"/>',
+  crm: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c0-3.3 2.7-5.2 6-5.2s6 1.9 6 5.2"/><circle cx="17.2" cy="9" r="2.5"/><path d="M16.5 14.2c2.7.1 4.7 1.6 4.7 4.3"/>',
+  pag: '<rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6.5 15h4"/>',
+  log: '<rect x="2.5" y="6.5" width="11.5" height="9.5" rx="1.5"/><path d="M14 10h4l3 3.2V16h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>',
+  bi: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
+};
+// posição (%) de cada sistema ao redor da camada de integração
+const SYS = {
+  loja: ['Loja virtual', 'e-commerce', 17, 16], erp: ['ERP', 'gestão', 83, 16],
+  crm: ['CRM', 'clientes', 12, 52], pag: ['Pagamentos', 'cobrança', 88, 52],
+  log: ['Logística', 'transporte', 17, 82], bi: ['Painéis de BI', 'data warehouse', 83, 82]
+};
+const hub = $('hub'), node = {};
+for (const k in SYS) {
+  const [n, sub, x, y] = SYS[k], d = document.createElement('div');
+  d.className = 'sys'; d.style.left = x + '%'; d.style.top = y + '%';
+  d.innerHTML = `<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg></span><b>${n}<small>${sub}</small></b>`;
+  hub.appendChild(d); node[k] = d;
+}
+const svg = $('lines'), lines = {}, lst = {};
+const ctr = e => { const h = hub.getBoundingClientRect(), r = (e.querySelector('.ic') || e).getBoundingClientRect(); return [r.left - h.left + r.width / 2, r.top - h.top + r.height / 2]; };
+function draw() {
+  const h = hub.getBoundingClientRect(); svg.setAttribute('viewBox', `0 0 ${h.width} ${h.height}`);
+  [...svg.querySelectorAll('line')].forEach(l => l.remove());
+  const [cx, cy] = ctr($('core'));
+  for (const k in node) {
+    const [x, y] = ctr(node[k]); const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('x1', cx); l.setAttribute('y1', cy); l.setAttribute('x2', x); l.setAttribute('y2', y); l.setAttribute('class', lst[k] || '');
+    svg.insertBefore(l, svg.firstChild); lines[k] = l;
+  }
+}
+const line = (k, c) => { lst[k] = c; lines[k] && lines[k].setAttribute('class', c); };
+window.addEventListener('resize', draw);
+
+// pacote andando pela linha
+function packet(from, to, err) {
+  return new Promise(res => {
+    const a = from === 'core' ? ctr($('core')) : ctr(node[from]), b = to === 'core' ? ctr($('core')) : ctr(node[to]);
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('r', 5); c.setAttribute('class', 'pk' + (err ? ' err' : '')); svg.appendChild(c);
+    const t0 = performance.now(), D = 650;
+    (function f(t) { const p = Math.min(1, (t - t0) / D), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      c.setAttribute('cx', a[0] + (b[0] - a[0]) * e); c.setAttribute('cy', a[1] + (b[1] - a[1]) * e);
+      if (p < 1) requestAnimationFrame(f); else { c.remove(); res(); } })(t0);
+  });
+}
+
+// fluxos: [origem, destino, método, endpoint, payload, resposta, passo]
+const FLOWS = [
+  { tab: 'Novo pedido', steps: [
+    ['loja', 'core', 'WEBHOOK', 'evento: pedido.criado', '{ <k>"pedido"</k>: <v>48213</v>,\n  <k>"cliente"</k>: <v>"C-10492"</v>,\n  <k>"itens"</k>: <v>3</v>,\n  <k>"total"</k>: <v>1289.90</v> }', 'recebido · 38 ms', 'Pedido recebido da loja virtual'],
+    ['core', 'erp', 'POST', '/erp/v1/pedidos', '{ <k>"numero_loja"</k>: <v>48213</v>,\n  <k>"cliente_id"</k>: <v>"C-10492"</v>,\n  <k>"itens"</k>: [ … 3 itens … ],\n  <k>"valor_total"</k>: <v>1289.90</v> }', '201 Created · 184 ms', 'Pedido lançado no ERP'],
+    ['core', 'pag', 'POST', '/pagamentos/v1/cobrancas', '{ <k>"pedido"</k>: <v>48213</v>,\n  <k>"valor"</k>: <v>1289.90</v>,\n  <k>"forma"</k>: <v>"cartao"</v>,\n  <k>"parcelas"</k>: <v>3</v> }', '200 OK · aprovado · 412 ms', 'Pagamento confirmado'],
+    ['core', 'log', 'POST', '/logistica/v1/envios', '{ <k>"pedido"</k>: <v>48213</v>,\n  <k>"cep_destino"</k>: <v>"04538-133"</v>,\n  <k>"volumes"</k>: <v>2</v>,\n  <k>"peso_kg"</k>: <v>4.7</v> }', '201 Created · coleta amanhã', 'Etiqueta e coleta agendadas'],
+    ['core', 'crm', 'PATCH', '/crm/v1/clientes/C-10492', '{ <k>"ultima_compra"</k>: <v>"2026-11-29"</v>,\n  <k>"ticket_medio"</k>: <v>1104.30</v>,\n  <k>"segmento"</k>: <v>"recorrente"</v> }', '200 OK · 96 ms', 'Histórico do cliente atualizado'],
+    ['core', 'bi', 'POST', '/dw/v1/eventos/vendas', '{ <k>"evento"</k>: <v>"venda_faturada"</v>,\n  <k>"pedido"</k>: <v>48213</v>,\n  <k>"valor"</k>: <v>1289.90</v> }', '202 Accepted · 54 ms', 'Venda já aparece nos painéis'] ] },
+  { tab: 'Estoque atualizado', steps: [
+    ['erp', 'core', 'WEBHOOK', 'evento: estoque.alterado', '{ <k>"sku"</k>: <v>"SKU-7781"</v>,\n  <k>"deposito"</k>: <v>"CD-SP"</v>,\n  <k>"saldo"</k>: <v>12</v>,\n  <k>"minimo"</k>: <v>20</v> }', 'recebido · 41 ms', 'Saldo alterado no ERP'],
+    ['core', 'loja', 'PUT', '/loja/v1/produtos/SKU-7781/estoque', '{ <k>"disponivel"</k>: <v>12</v>,\n  <k>"prazo_extra_dias"</k>: <v>0</v> }', '200 OK · 132 ms', 'Saldo publicado na loja virtual'],
+    ['core', 'bi', 'POST', '/dw/v1/eventos/estoque', '{ <k>"sku"</k>: <v>"SKU-7781"</v>,\n  <k>"saldo"</k>: <v>12</v>,\n  <k>"abaixo_minimo"</k>: <v>true</v> }', '202 Accepted · 49 ms', 'Alerta de ruptura no painel de compras'] ] },
+  { tab: 'Falha e retentativa', steps: [
+    ['crm', 'core', 'WEBHOOK', 'evento: cliente.atualizado', '{ <k>"cliente"</k>: <v>"C-20877"</v>,\n  <k>"limite_credito"</k>: <v>15000</v>,\n  <k>"vendedor"</k>: <v>"V-031"</v> }', 'recebido · 35 ms', 'Cadastro alterado no CRM'],
+    ['core', 'erp', 'PUT', '/erp/v1/clientes/C-20877', '{ <k>"limite_credito"</k>: <v>15000</v>,\n  <k>"vendedor_id"</k>: <v>"V-031"</v> }', '!503 indisponível · guardado na fila', 'ERP fora do ar: mensagem guardada na fila'],
+    ['core', 'erp', 'PUT', '/erp/v1/clientes/C-20877', '{ <k>"limite_credito"</k>: <v>15000</v>,\n  <k>"vendedor_id"</k>: <v>"V-031"</v> }', '200 OK · tentativa 2 de 5', 'Nova tentativa automática: sincronizado'],
+    ['core', 'bi', 'POST', '/dw/v1/eventos/clientes', '{ <k>"cliente"</k>: <v>"C-20877"</v>,\n  <k>"limite_credito"</k>: <v>15000</v> }', '202 Accepted · 51 ms', 'Carteira atualizada nos painéis'] ] }
+];
+const tabs = $('tabs');
+FLOWS.forEach(f => { const s = document.createElement('span'); s.textContent = f.tab; tabs.appendChild(s); });
+const name = k => k === 'core' ? 'Integração' : SYS[k][0];
+let msgs = 12480, retries = 14;
+async function typeJson(html) {
+  const pre = $('json'), txt = html.replace(/<\/?[kv]>/g, '');
+  for (let k = 0; k <= txt.length; k += 4) { pre.textContent = txt.slice(0, k); await sleep(10); }
+  pre.innerHTML = html.replace(/<k>/g, '<span class="k">').replace(/<v>/g, '<span class="v">').replace(/<\/[kv]>/g, '</span>');
+}
+async function play(fi) {
+  const f = FLOWS[fi];
+  [...tabs.children].forEach((t, k) => t.classList.toggle('on', k === fi));
+  for (const k in node) { node[k].className = 'sys'; line(k, ''); }
+  $('steps').innerHTML = ''; $('status').textContent = 'fluxo: ' + f.tab.toLowerCase();
+  const lis = f.steps.map(s => { const li = document.createElement('li'); li.innerHTML = `<i></i><span>${s[6]}</span>`; $('steps').appendChild(li); return li; });
+  for (let i = 0; i < f.steps.length; i++) {
+    const [from, to, m, url, json, resp] = f.steps[i], err = resp[0] === '!', sysk = from === 'core' ? to : from;
+    lis[i].className = 'run';
+    const mb = $('method'); mb.textContent = m; mb.className = m === 'WEBHOOK' ? 'hook' : m.toLowerCase();
+    $('url').textContent = url; $('route').innerHTML = `<strong>${name(from)}</strong> → <strong>${name(to)}</strong>`;
+    $('resp').innerHTML = ''; $('json').textContent = '';
+    node[sysk].className = 'sys on'; $('core').classList.add('on'); line(sysk, 'live');
+    await Promise.all([typeJson(json), packet(from, to, false)]);
+    await sleep(350);
+    if (err) {
+      await packet(to, from, true);
+      node[sysk].className = 'sys err'; line(sysk, 'err'); lis[i].className = 'err'; lis[i].querySelector('i').textContent = '!';
+      $('resp').innerHTML = `<em class="w">${resp.slice(1)}</em>`; retries++; $('k-retry').textContent = retries;
+      await sleep(1400);
+    } else {
+      node[sysk].className = 'sys ok'; line(sysk, 'ok'); lis[i].className = 'ok'; lis[i].querySelector('i').textContent = '✓';
+      $('resp').innerHTML = `<em>${resp}</em>`; msgs++; $('k-msg').textContent = msgs.toLocaleString('pt-BR');
+      await sleep(700);
+    }
+    $('core').classList.remove('on');
+  }
+  $('status').textContent = 'tudo sincronizado · ' + f.steps.length + ' sistemas em ' + (1.2 + fi * .4).toFixed(1).replace('.', ',') + ' s';
+  await sleep(4500);
+}
+requestAnimationFrame(() => { draw(); (async function loop() { await sleep(500); for (let i = 0; ; i = (i + 1) % FLOWS.length) await play(i); })(); });
+</script>
+</body>
+</html>

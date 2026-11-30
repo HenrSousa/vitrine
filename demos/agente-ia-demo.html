@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agente de IA — demonstração | Sousa Consultoria</title>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #fff; overflow: hidden;
+    background: radial-gradient(120% 90% at 0% 0%, #17398f 0%, #0d235f 45%, #08173f 100%);
+  }
+  .wrap { height: 100%; display: grid; grid-template-columns: minmax(240px, 0.6fr) 1.4fr; gap: 3.5vw; padding: 3.5vh 4vw; align-items: center; }
+
+  /* coluna da explicação */
+  .tag { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(142,197,255,.14);
+         color: #8ec5ff; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .tag i { width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 4px rgba(52,211,153,.18); }
+  h1 { margin-top: 2vh; font-size: clamp(20px, 2vw, 32px); line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
+  h1 span { color: #8ec5ff; }
+  .lead { margin-top: 1.6vh; font-size: clamp(13px, 1.05vw, 16px); line-height: 1.6; color: rgba(225,236,255,.75); max-width: 560px; }
+  .toggle { display: inline-flex; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
+  .toggle button { border: 0; background: transparent; color: rgba(225,236,255,.7); font: 700 13px inherit; font-family: inherit; padding: 8px 18px; border-radius: 999px; cursor: pointer; }
+  .toggle button.on { background: #fff; color: #0F2A6E; }
+
+  .flow { margin-top: 2.6vh; display: grid; gap: 1vh; max-width: 560px; }
+  .step { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: center; padding: 0.9vh 14px; border-radius: 14px;
+          border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); transition: all .35s; }
+  .step > b { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 13px; background: rgba(255,255,255,.08); color: #8ec5ff; transition: all .35s; }
+  .step h4 { font-size: 14px; font-weight: 700; }
+  .step p { margin-top: 2px; font-size: 12px; color: rgba(225,236,255,.62); }
+  .step.on { border-color: rgba(142,197,255,.5); background: rgba(142,197,255,.10); }
+  .step.on > b { background: #8ec5ff; color: #0F2A6E; }
+  .bases { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .bases span { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.07); color: rgba(225,236,255,.6); transition: all .3s; }
+  .bases span.hit { background: #fff; color: #0F2A6E; }
+
+  /* aparelho */
+  .device { justify-self: stretch; width: 100%; max-width: 720px; height: min(92vh, 860px); display: flex; flex-direction: column; overflow: hidden;
+            border-radius: 34px; background: #0b141a; border: 8px solid #1d2733; box-shadow: 0 40px 80px -30px rgba(0,0,0,.7); transition: all .4s; }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #1f2c34; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #1C52B8, #0F2A6E);
+            font-weight: 900; font-size: 17px; color: #fff; flex: none; }
+  .who h3 { font-size: 15px; font-weight: 700; }
+  .avatar img { width: 62%; height: 62%; object-fit: contain; }
+  .plat { width: 18px; height: 18px; object-fit: contain; vertical-align: -4px; margin-right: 6px; }
+  .bar .plat { margin: 0 0 0 auto; width: 22px; height: 22px; }
+  .who p { font-size: 11.5px; color: rgba(255,255,255,.6); }
+  .chat { flex: 1; overflow-y: auto; padding: 16px 12px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth;
+          background: #0b141a; background-image: radial-gradient(rgba(255,255,255,.035) 1px, transparent 1px); background-size: 18px 18px; }
+  .chat::-webkit-scrollbar { width: 0; }
+  .msg { max-width: 78%; padding: 8px 11px 6px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; position: relative; animation: pop .45s ease both; }
+  .msg small { display: block; text-align: right; font-size: 10px; opacity: .55; margin-top: 3px; }
+  .me { align-self: flex-end; background: #005c4b; border-top-right-radius: 2px; }
+  .bot { align-self: flex-start; background: #1f2c34; border-top-left-radius: 2px; }
+  .bot strong { color: #8ec5ff; }
+  .bot .kpi { display: flex; gap: 8px; margin: 8px 0 4px; max-width: 420px; }
+  .bot .kpi div { flex: 1; padding: 7px 8px; border-radius: 8px; background: rgba(255,255,255,.06); }
+  .bot .kpi em { display: block; font-style: normal; font-size: 10.5px; opacity: .65; }
+  .bot .kpi b { font-size: 15px; }
+  .up { color: #4ade80; } .down { color: #f87171; } .warn { color: #fbbf24; }
+  .bot svg { display: block; margin-top: 6px; width: 100%; max-width: 360px; height: auto; }
+  .bot ul { margin: 6px 0 2px 16px; }
+  .bot li { margin: 3px 0; }
+  .typing { align-self: flex-start; background: #1f2c34; padding: 11px 14px; border-radius: 10px; display: flex; gap: 4px; }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.55); animation: blink 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+  .chips { display: flex; gap: 6px; padding: 10px 10px 4px; overflow-x: auto; background: #0b141a; }
+  .chips::-webkit-scrollbar { height: 0; }
+  .chips button { flex: none; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04); color: #e9edef; border-radius: 999px;
+                  padding: 7px 12px; font: 600 12px inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+  .chips button:hover { background: rgba(255,255,255,.12); }
+  .input { display: flex; align-items: center; gap: 8px; padding: 8px 10px 12px; background: #0b141a; }
+  .input div { flex: 1; padding: 10px 14px; border-radius: 999px; background: #1f2c34; color: rgba(255,255,255,.45); font-size: 13px; }
+  .input span { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #00a884; font-size: 16px; }
+
+  /* tema Teams */
+  .device.teams { border-radius: 14px; border-color: #e5e7eb; background: #f5f5f5; }
+  .teams .bar { background: #ffffff; color: #242424; border-bottom: 1px solid #e5e5e5; }
+  .teams .who p { color: #616161; }
+  .teams .avatar { border-radius: 8px; }
+  .teams .chat { background: #f5f5f5; background-image: none; }
+  .teams .msg { color: #242424; border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .teams .me { background: #e8ebfa; }
+  .teams .bot { background: #ffffff; }
+  .teams .bot strong { color: #1C52B8; }
+  .teams .bot .kpi div { background: #f3f6fc; }
+  .teams .up { color: #15803d; } .teams .down { color: #dc2626; } .teams .warn { color: #b45309; }
+  .teams .typing { background: #fff; } .teams .typing i { background: #9ca3af; }
+  .teams .chips, .teams .input { background: #f5f5f5; }
+  .teams .chips button { color: #242424; border-color: #d1d5db; background: #fff; }
+  .teams .input div { background: #fff; border: 1px solid #e0e0e0; border-radius: 6px; color: #9ca3af; }
+  .teams .input span { background: #5b5fc7; border-radius: 6px; color: #fff; }
+
+  .intent { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; min-height: 0; }
+  .intent span { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: rgba(142,197,255,.16); color: #cfe3ff; animation: pop .35s ease both; }
+  .intent span em { font-style: normal; color: #fff; font-weight: 800; }
+  .query { margin-top: 6px; font: 11.5px/1.4 Consolas, "Cascadia Mono", monospace; color: rgba(225,236,255,.55); min-height: 16px; }
+  .ctrl { margin-top: 3vh; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .ctrl button { border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.05); color: #fff; border-radius: 999px; padding: 8px 16px;
+                 font: 700 12.5px inherit; font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .ctrl button:hover { background: rgba(255,255,255,.12); }
+  .ctrl .toggle button { border: 0; background: transparent; color: rgba(225,236,255,.7); padding: 8px 18px; }
+  .ctrl .toggle button:hover { background: rgba(255,255,255,.08); }
+  .ctrl .toggle button.on { background: #fff; color: #0F2A6E; }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 22px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.18); transition: background .3s; }
+  .dots i.done { background: rgba(142,197,255,.55); } .dots i.cur { background: #fff; }
+  .ctrl small { font-size: 12px; color: rgba(225,236,255,.6); }
+  .input div.typing-in { color: inherit; }
+  .input div .caret { display: inline-block; width: 1.5px; height: 14px; margin-left: 1px; background: currentColor; vertical-align: -2px; animation: blink 1s infinite; }
+  .chips button.cur { background: #fff; color: #0F2A6E; border-color: #fff; }
+  .chips button:disabled { opacity: .45; cursor: default; }
+  .teams .chips button.cur { background: #5b5fc7; color: #fff; border-color: #5b5fc7; }
+  .bot svg rect.v { transform-box: fill-box; transform-origin: bottom; animation: growv .9s cubic-bezier(.2,.7,.2,1) both; }
+  .bot svg rect.h { transform-box: fill-box; transform-origin: left; animation: growh .9s cubic-bezier(.2,.7,.2,1) both; }
+  .bot > div > * { animation: fadein .7s ease both; }
+  @keyframes growv { from { transform: scaleY(0); } } @keyframes growh { from { transform: scaleX(0); } }
+  @keyframes fadein { from { opacity: 0; transform: translateY(4px); } }
+  .pipe { list-style: none; margin-top: 4vh; display: grid; grid-template-columns: repeat(4, 1fr); max-width: 520px; position: relative; }
+  .pipe::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 18px; height: 2px; background: rgba(255,255,255,.12); }
+  .pipe li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .pipe b { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; background: #10275f;
+            border: 2px solid rgba(255,255,255,.18); color: rgba(225,236,255,.6); transition: all .4s; position: relative; z-index: 1; }
+  .pipe span { font-size: 13px; font-weight: 700; color: rgba(225,236,255,.55); transition: color .4s; }
+  .pipe li.on b { background: #8ec5ff; border-color: #8ec5ff; color: #0F2A6E; }
+  .pipe li.on span { color: #fff; }
+  .pipe li.cur b { box-shadow: 0 0 0 6px rgba(142,197,255,.18); }
+  .live { margin-top: 3vh; max-width: 520px; display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 14px;
+          background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); min-height: 54px; }
+  .live i { width: 9px; height: 9px; flex: none; border-radius: 50%; background: #34d399; animation: blink 1.4s infinite; }
+  .live p { font-size: 14px; line-height: 1.45; color: rgba(225,236,255,.9); }
+  .live p b { color: #8ec5ff; }
+  .live p.fade { animation: fadein .45s ease both; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes blink { 50% { opacity: .25; } }
+  .side { align-self: start; padding-top: 2vh; }
+  .side .toggle { margin-top: 3vh; }
+  .toggle button { white-space: nowrap; }
+  .side .lead { margin-top: 1.4vh; }
+  @media (max-width: 860px) {
+    .wrap { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 12px; padding: 14px 12px; align-items: stretch; }
+    .side { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .side .tag, .side .lead { display: none; }
+    .side h1 { margin: 0; font-size: 17px; }
+    .side h1 br { display: none; }
+    .side .toggle { margin: 0; }
+    .side .toggle button { padding: 6px 12px; font-size: 12px; }
+    .device { height: auto; min-height: 0; max-width: none; border-width: 4px; border-radius: 22px; }
+    .msg { max-width: 90%; font-size: 13px; }
+  }
+
+  /* chat neutro, nas cores da marca */
+  .device { border-radius: 22px; background: #0b1a45; border: 1px solid rgba(255,255,255,.14); }
+  .bar { background: rgba(255,255,255,.05); border-bottom: 1px solid rgba(255,255,255,.08); }
+  .chat { background: transparent; background-image: none; }
+  .me { background: #1C52B8; }
+  .bot { background: rgba(255,255,255,.07); }
+  .typing { background: rgba(255,255,255,.07); }
+  .chips, .input { background: transparent; }
+  .input div { background: rgba(255,255,255,.07); }
+  .input span { background: #1C52B8; }
+  .where { margin-top: 3vh; display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 12px;
+           background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); font-size: 13.5px; color: rgba(225,236,255,.85); }
+  .where img { width: 24px; height: 24px; object-fit: contain; }
+  .where b { color: #fff; }
+  @media (max-width: 860px) { .side .where { display: none; } }
+
+  /* tema do site: Raleway, vidro translúcido, bordas brancas suaves */
+  body, button, .toggle button, .chips button { font-family: 'Raleway', sans-serif; }
+  body { background: linear-gradient(180deg, #0a1a4a 0%, #0f2a6e 45%, #143a8f 100%); }
+  .tag { background: none; border: 1px solid rgba(255,255,255,.6); color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .08em; padding: .55em 1.3em; border-radius: 30px; }
+  .tag i { display: none; }
+  h1 { font-weight: 900; letter-spacing: 0; }
+  .lead { color: rgba(225,236,255,.78); }
+  .device { border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 30px 60px -28px rgba(0,0,0,.55); }
+  .bar { background: rgba(255,255,255,.04); border-bottom: 1px solid rgba(255,255,255,.12); }
+  .who h3 { font-weight: 800; }
+  .msg { font-size: 14px; border-radius: 14px; }
+  .me { background: #fff; color: #0F2A6E; font-weight: 600; border-top-right-radius: 4px; }
+  .me small { color: #0F2A6E; }
+  .bot { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); border-top-left-radius: 4px; }
+  .bot .kpi div { background: rgba(255,255,255,.07); border-radius: 10px; }
+  .typing { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+  .chips button { border-color: rgba(255,255,255,.4); background: transparent; color: #fff; font-weight: 600; }
+  .chips button.cur { background: #fff; color: #0F2A6E; border-color: #fff; }
+  .input div { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); border-radius: 30px; }
+  .input span { background: #fff; color: #0F2A6E; }
+  .where { border-radius: 30px; border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.05); }
+
+  /* tema claro, igual aos dashboards (fundo #F3F6FC, cards brancos, azul-marinho) */
+  body, button, .toggle button, .chips button { font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  body { background: #F3F6FC; color: #0A1A4A; }
+  .tag { border: 1px solid #1C52B8; color: #1C52B8; font-weight: 700; }
+  h1 { color: #0A1A4A; font-weight: 800; }
+  h1 span { color: #1C52B8; }
+  .lead { color: #6B7A99; }
+  .where { background: #fff; border: 1px solid #E3E8F2; color: #6B7A99; border-radius: 12px; box-shadow: 0 6px 18px -12px rgba(15,42,110,.35); }
+  .where b { color: #0A1A4A; }
+  .device { background: #fff; border: 1px solid #E3E8F2; border-radius: 16px; backdrop-filter: none; -webkit-backdrop-filter: none;
+            box-shadow: 0 24px 50px -30px rgba(15,42,110,.45); }
+  .bar { background: #0F2A6E; border-bottom: 0; }
+  .who h3 { color: #fff; } .who p { color: rgba(255,255,255,.7); }
+  .avatar { background: rgba(255,255,255,.12); }
+  .chat { background: #F7F9FD; overflow: hidden; scrollbar-width: none; }
+  .msg { color: #0A1A4A; box-shadow: 0 1px 2px rgba(15,42,110,.06); }
+  .msg small { color: #6B7A99; opacity: 1; }
+  .me { background: #1C52B8; color: #fff; font-weight: 600; }
+  .me small { color: rgba(255,255,255,.75); }
+  .bot { background: #fff; border: 1px solid #E3E8F2; }
+  .bot strong { color: #1C52B8; }
+  .bot .kpi div { background: #F3F6FC; }
+  .bot .kpi em { color: #6B7A99; opacity: 1; }
+  .up { color: #16A34A; } .down { color: #DC2626; } .warn { color: #B45309; }
+  .typing { background: #fff; border: 1px solid #E3E8F2; } .typing i { background: #9AA8C4; }
+  .chips, .input { background: #fff; }
+  .chips { border-top: 1px solid #E3E8F2; }
+  .chips button { border: 1px solid #D5DCEA; background: #fff; color: #0F2A6E; font-weight: 600; }
+  .chips button:hover { background: #E6EEFF; }
+  .chips button.cur { background: #0F2A6E; border-color: #0F2A6E; color: #fff; }
+  .input div { background: #F3F6FC; border: 1px solid #E3E8F2; color: #6B7A99; }
+  .input span { background: #1C52B8; color: #fff; }
+  .msg.out { animation: sair .45s ease forwards; }
+  @keyframes sair { to { opacity: 0; transform: translateY(-8px); } }
+  .chips { flex-wrap: wrap; justify-content: center; overflow: visible; padding: 10px 12px 4px; }
+  .chips button { padding: 6px 12px; font-size: 12px; }
+  /* telas baixas (ex.: notebook 1280×720): tudo mais compacto para a resposta caber inteira */
+  @media (max-height: 600px) {
+    .wrap { padding: 2vh 3vw; }
+  }
+  @media (min-width: 861px) and (max-height: 600px) { .device { height: 96vh; } }
+  @media (max-height: 600px) {
+    .bar { padding: 8px 14px; } .avatar { width: 30px; height: 30px; } .who h3 { font-size: 13.5px; } .who p { font-size: 10.5px; }
+    .chat { padding: 10px 10px; gap: 6px; }
+    .msg { font-size: 12.5px; padding: 6px 10px 4px; line-height: 1.35; }
+    .msg small { font-size: 9px; margin-top: 1px; }
+    .bot .kpi { margin: 5px 0 2px; } .bot .kpi div { padding: 4px 7px; } .bot .kpi b { font-size: 13px; } .bot .kpi em { font-size: 9.5px; }
+    .bot svg { max-width: 230px; margin-top: 3px; }
+    .bot ul { margin-top: 3px; } .bot li { margin: 1px 0; }
+    .chips { padding: 6px 8px 2px; gap: 4px; } .chips button { padding: 4px 9px; font-size: 11px; }
+    .input { padding: 6px 8px 8px; } .input div { padding: 7px 12px; font-size: 12px; } .input span { width: 32px; height: 32px; font-size: 13px; }
+    h1 { font-size: clamp(17px, 1.8vw, 26px); } .lead { font-size: 12.5px; } .where { padding: 7px 12px; font-size: 12px; }
+  }
+  /* quadro bem baixo (site em notebook 1280×720): pergunta e resposta inteiras */
+  @media (max-height: 500px) {
+    .chips { padding: 6px 10px 2px; gap: 4px; } .chips button { padding: 3px 9px; font-size: 10.5px; }
+    .chat { padding: 8px 10px; gap: 5px; }
+    .bot svg { max-height: 92px; }
+  }
+  @media (max-height: 500px) and (max-width: 860px) { .side { display: none; } .wrap { padding: 8px 10px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="side">
+    <span class="tag"><i></i>Agente de IA</span>
+    <h1>Pergunte em linguagem natural. <br>Receba a resposta com dados.</h1>
+    <p class="lead">O agente lê vendas, estoque, entregas e previsões e responde com número, contexto e gráfico.</p>
+    <div class="where"><img src="logos/whatsapp.svg" alt="WhatsApp" onerror="this.remove()"><span>Funciona direto no <b>WhatsApp</b> da sua equipe</span></div>
+  </section>
+
+  <div class="device" id="device">
+    <div class="bar"><div class="avatar"><img src="data:image/png;base64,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" alt="Sousa Consultoria"></div><div class="who"><h3>Assistente de Dados</h3><p id="status">online</p></div></div>
+    <div class="chat" id="chat"></div>
+    <div class="chips" id="chips"></div>
+    <div class="input"><div id="box">Pergunte sobre vendas, estoque, entregas…</div><span>➤</span></div>
+  </div>
+</div>
+
+<script>
+const BARS = (vals, labels, hi) => {
+  const w = 300, h = 96, n = vals.length, bw = w / n * 0.62, mx = Math.max(...vals);
+  let s = `<svg viewBox="0 0 ${w} ${h + 18}">`;
+  vals.forEach((v, i) => {
+    const x = i * w / n + (w / n - bw) / 2, bh = v / mx * (h - 16), y = h - bh;
+    const c = i === hi ? '#1C52B8' : '#C9D7F2';
+    s += `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="3" fill="${c}" class="v" style="animation-delay:${.5 + i * .08}s"/>`;
+    s += `<text x="${x + bw / 2}" y="${y - 4}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".8">${v.toLocaleString('pt-BR')}</text>`;
+    s += `<text x="${x + bw / 2}" y="${h + 13}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".6">${labels[i]}</text>`;
+  });
+  return s + '</svg>';
+};
+const HBARS = (rows) => {
+  const w = 300, rh = 20, mx = Math.max(...rows.map(r => Math.abs(r[1])));
+  let s = `<svg viewBox="0 0 ${w} ${rows.length * rh + 4}">`;
+  rows.forEach(([l, v], i) => {
+    const y = i * rh + 4, bw = Math.abs(v) / mx * 150, c = v >= 0 ? '#1C52B8' : '#DC2626';
+    s += `<text x="86" y="${y + 11}" font-size="10" text-anchor="end" fill="currentColor" opacity=".85">${l}</text>`;
+    s += `<rect x="94" y="${y + 2}" width="${bw}" height="11" rx="3" fill="${c}" class="h" style="animation-delay:${.5 + i * .1}s"/>`;
+    s += `<text x="${100 + bw}" y="${y + 11}" font-size="10" fill="currentColor">${(v > 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',')}%</text>`;
+  });
+  return s + '</svg>';
+};
+
+const QA = [
+  { q: 'Quanto faturamos em outubro? Batemos a meta?', b: ['vendas', 'metas'], i: [['Indicador','Faturamento'],['Período','out/26'],['Comparar com','meta e out/25']], l: 'Lendo 308 mil itens de pedido e 806 metas mensais…',
+    a: `Sim! Outubro fechou em <strong>R$ 4,45 mi</strong>, <span class="up">101,9% da meta</span> de R$ 4,36 mi.
+        <div class="kpi"><div><em>vs. out/25</em><b class="up">+12,4%</b></div><div><em>Melhor mês</em><b>do semestre</b></div></div>
+        Últimos 6 meses (R$ mi):${BARS([4.29, 4.05, 4.04, 4.18, 4.23, 4.45], ['Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out'], 5)}` },
+  { q: 'Qual regional mais cresceu no ano?', b: ['vendas'], i: [['Indicador','Crescimento'],['Período','jan–out/26'],['Quebra','regional']], l: 'Somando vendas de 2026 e 2025 por regional…',
+    a: `De janeiro a outubro, <strong>Nordeste</strong> é a regional que mais cresce: <span class="up">+17,6%</span> sobre 2025 (R$ 8,2 mi).
+        ${HBARS([['Nordeste', .1756], ['Norte', .1604], ['Centro-Oeste', .1553], ['Sudeste', .1189], ['Sul', -.0681]])}
+        <span class="warn">Atenção:</span> o Sul é a única em queda (−6,8%). Quer que eu abra os clientes que mais caíram lá?` },
+  { q: 'Quais clientes correm risco de parar de comprar?', b: ['vendas', 'churn'], i: [['Indicador','Risco de churn'],['Horizonte','90 dias'],['Ordenar por','receita em risco']], l: 'Aplicando o modelo a 3.934 clientes ativos…',
+    a: `O modelo aponta <strong>541 clientes em alto risco</strong> para os próximos 90 dias, com <strong>R$ 4,9 mi</strong> de receita anual em jogo. Prioridade de contato:
+        <ul><li><b>Hospital Dia Atlântico</b>: 76% de chance · comprando cada vez menos · Karina</li>
+        <li><b>Cozinha Industrial Pé de Serra</b>: 83% · 157 dias sem comprar · Henrique</li>
+        <li><b>Minimercado Tropical</b>: 80% · 114 dias sem comprar · Caio</li></ul>
+        Posso mandar a lista completa para cada vendedor.` },
+  { q: 'Tem produto perto de faltar no estoque?', b: ['estoque', 'previsao'], i: [['Indicador','Cobertura'],['Filtro','curva A, < 7 dias'],['Quebra','SKU × CD']], l: 'Cruzando estoque da semana com a demanda prevista…',
+    a: `Sim. Na última fotografia (26/10) há <strong class="warn">28 combinações SKU × CD da curva A</strong> com menos de 7 dias de cobertura.
+        <div class="kpi"><div><em>Já zerado</em><b class="down">Filé de Peito IQF 12kg</b></div><div><em>Onde</em><b>SP, Curitiba e Manaus</b></div></div>
+        Sugestão: antecipar o pedido ao fornecedor e transferir saldo do CD Recife.` },
+  { q: 'Como está o OTIF das entregas este mês?', b: ['logistica'], i: [['Indicador','OTIF'],['Período','out/26'],['Quebra','CD']], l: 'Avaliando 9,2 mil entregas de outubro…',
+    a: `Em outubro, <strong>88,9%</strong> das entregas chegaram no prazo e completas (<span class="down">−0,9 p.p.</span> vs. out/25).
+        ${BARS([90.3, 89.5, 88.9, 88.7, 83.8], ['SP', 'Goiânia', 'Recife', 'Curitiba', 'Manaus'], 4)}
+        <span class="warn">CD Manaus</span> puxa a média para baixo com 83,8%.` },
+  { q: 'Quanto devemos vender em dezembro?', b: ['previsao', 'vendas'], i: [['Indicador','Previsão'],['Período','dez/26'],['Comparar com','dez/25']], l: 'Consultando previsão por SKU × CD com faixa P10–P90…',
+    a: `A previsão para dezembro é de <strong>R$ 6,52 mi</strong>, <span class="up">+10,6%</span> sobre dez/25 (R$ 5,90 mi).
+        <div class="kpi"><div><em>Cenário baixo</em><b>R$ 5,58 mi</b></div><div><em>Cenário alto</em><b>R$ 7,46 mi</b></div></div>
+        Faixa com 80% de confiança. Dezembro é o pico do ano: vale reforçar estoque de bebidas e descartáveis.` },
+];
+
+const chat = document.getElementById('chat'), chips = document.getElementById('chips'), box = document.getElementById('box');
+const statusEl = document.getElementById('status');
+const NB = {'vendas': 'Vendas', 'metas': 'Metas', 'estoque': 'Estoque', 'logistica': 'Logística', 'churn': 'Modelo de churn', 'previsao': 'Previsão de demanda'};
+function live(t) { statusEl.textContent = t; }
+const now = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const PH = 'Pergunte sobre vendas, estoque, entregas…';
+let busy = false, auto = true, idx = 0, timer = null, done = new Set();
+
+function progress(cur) {
+  [...chips.children].forEach((b, k) => { b.classList.toggle('cur', k === cur); b.disabled = busy; });
+}
+function setStep() {}
+function add(cls, html) {
+  const d = document.createElement('div'); d.className = 'msg ' + cls;
+  d.innerHTML = (cls === 'bot' ? `<div>${html}</div>` : html) + `<small>${now()}${cls === 'me' ? '' : ''}</small>`;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+  return d;
+}
+async function typeIn(text) {
+  box.classList.add('typing-in');
+  for (let k = 1; k <= text.length; k++) { box.innerHTML = text.slice(0, k) + '<span class="caret"></span>'; await sleep(42 + Math.random() * 40); }
+  await sleep(450);
+  box.classList.remove('typing-in'); box.textContent = PH;
+}
+async function ask(i) {
+  if (busy) return; busy = true; progress(i);
+  const it = QA[i];
+  // cada pergunta começa com o chat limpo: a conversa sempre cabe, sem rolagem
+  const old = [...chat.children];
+  if (old.length) { old.forEach(m => m.classList.add('out')); await sleep(450); chat.innerHTML = ''; }
+  setStep(0); live('online');
+  await typeIn(it.q);
+  setStep(1); add('me', it.q); live('online');
+  await sleep(1300);
+  const t = document.createElement('div'); t.className = 'typing'; t.innerHTML = '<i></i><i></i><i></i>';
+  chat.appendChild(t); chat.scrollTop = chat.scrollHeight;
+  setStep(2); live('entendendo: ' + it.i.map(x => x[1]).join(' · '));
+  await sleep(2600);
+  setStep(3); live('consultando ' + it.b.map(b => NB[b]).join(' e ') + '…');
+  await sleep(2800);
+  t.remove(); setStep(4);
+  const m = add('bot', it.a);
+  [...m.firstElementChild.childNodes].forEach((n, k) => { if (n.nodeType === 1) n.style.animationDelay = (0.25 + k * 0.12) + 's'; });
+  live('online');
+  setTimeout(() => { chat.scrollTop = chat.scrollHeight; }, 900);
+  done.add(i); busy = false; progress(i);
+}
+const CURTO = ['Faturamento x meta', 'Regional que mais cresce', 'Clientes em risco', 'Produtos perto de faltar', 'OTIF do mês', 'Previsão de dezembro'];
+async function loop() {
+  await ask(idx % QA.length); idx++;
+  timer = setTimeout(loop, 10000);   // tempo para ler a resposta
+}
+QA.forEach((it, i) => {
+  const b = document.createElement('button'); b.textContent = CURTO[i]; b.title = it.q;
+  b.onclick = () => { if (busy) return; clearTimeout(timer); idx = i; loop(); };   // pula para a pergunta e segue rodando
+  chips.appendChild(b);
+});
+progress(-1);
+add('bot', 'Olá! Sou seu assistente de dados. Pergunte sobre vendas, metas, estoque, entregas ou previsões. 👋');
+timer = setTimeout(loop, 1200);
+
+document.querySelectorAll('.toggle button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.toggle button').forEach(x => x.classList.toggle('on', x === b));
+  const teams = b.dataset.skin === 'teams';
+  document.getElementById('device').classList.toggle('teams', teams);
+  document.getElementById('appName').textContent = teams ? 'Teams' : 'WhatsApp';
+});
+</script>
+</body>
+</html>

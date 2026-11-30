@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline de dados — demonstração | Sousa Consultoria</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; background: #F3F6FC; color: #0A1A4A; overflow: hidden; }
+  .wrap { height: 100%; display: grid; grid-template-columns: minmax(230px, 0.55fr) 1.45fr; gap: 3vw; padding: 3.5vh 3.5vw; }
+  .side { align-self: start; padding-top: 2vh; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1C52B8; border: 1px solid #1C52B8; padding: .55em 1.3em; border-radius: 30px; }
+  h1 { margin-top: 2vh; font-size: clamp(20px, 2vw, 32px); line-height: 1.15; font-weight: 800; }
+  h1 span { color: #1C52B8; }
+  .lead { margin-top: 1.4vh; font-size: clamp(13px, 1vw, 15px); line-height: 1.6; color: #6B7A99; }
+  .stack { margin-top: 2.4vh; display: flex; flex-wrap: wrap; gap: 6px; }
+  .stack span { font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 8px; background: #fff; border: 1px solid #E3E8F2; color: #0F2A6E; }
+  .note { margin-top: 1.6vh; font-size: 11.5px; color: #8A97B5; }
+  .win { align-self: center; height: min(93vh, 860px); display: flex; flex-direction: column; background: #fff; border: 1px solid #E3E8F2; border-radius: 16px; overflow: hidden;
+         box-shadow: 0 24px 50px -30px rgba(15,42,110,.45); min-width: 0; }
+  .head { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #0F2A6E; color: #fff; }
+  .head img { width: 30px; height: 30px; object-fit: contain; }
+  .head h3 { font-size: 14px; font-weight: 700; line-height: 1.2; }
+  .head h3 small { display: block; font-size: 11.5px; font-weight: 500; color: rgba(255,255,255,.7); }
+  .head p { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .head p i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.25); animation: blink 1.4s infinite; }
+  .mono { font-family: Consolas, "Cascadia Mono", "SFMono-Regular", monospace; }
+  .log { flex: none; padding: 8px 16px 10px; border-top: 1px solid #E3E8F2; font: 11.5px/1.6 Consolas, "Cascadia Mono", monospace; color: #6B7A99; height: 74px; overflow: hidden; background: #fff; }
+  .log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: fadein .35s ease both; }
+  .log b { color: #16A34A; } .log em { font-style: normal; color: #B45309; font-weight: 700; } .log i { font-style: normal; color: #1C52B8; }
+  @keyframes blink { 50% { opacity: .35; } }
+  @keyframes fadein { from { opacity: 0; transform: translateY(3px); } }
+  @keyframes flow { to { stroke-dashoffset: -12; } }
+  @media (max-width: 860px) {
+    .wrap { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 10px; padding: 12px; }
+    .side { padding: 0; } .tag, .lead, .stack, .note { display: none; } h1 { margin: 0; font-size: 17px; } h1 br { display: none; }
+    .win { height: auto; min-height: 0; align-self: stretch; } .head p { font-size: 11px; } .log { height: 58px; font-size: 10.5px; }
+  }
+
+  .stage { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 1.15fr 1fr 1fr 1.1fr; gap: 30px; padding: 14px 18px 10px; background: #F7F9FD; }
+  .lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .lines path { fill: none; stroke: #D5DCEA; stroke-width: 1.6; }
+  .lines path.live { stroke: #1C52B8; stroke-dasharray: 6 6; animation: flow .6s linear infinite; }
+  .lines path.ok { stroke: #9FD8B3; }
+  .col { position: relative; z-index: 1; display: flex; flex-direction: column; min-width: 0; }
+  .col h5 { font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #8A97B5; margin-bottom: 8px; white-space: nowrap; }
+  .items { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding-bottom: 6%; }
+  .task { background: #fff; border: 1px solid #D5DCEA; border-left-width: 4px; border-radius: 10px; padding: 8px 10px; transition: all .3s; min-width: 0; }
+  .task .n { font: 600 11.5px Consolas, "Cascadia Mono", monospace; color: #0F2A6E; overflow-wrap: anywhere; }
+  .task .op { font-size: 10.5px; color: #8A97B5; margin-top: 2px; line-height: 1.35; }
+  .task .st { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 11px; font-weight: 700; color: #8A97B5; }
+  .task .st i { width: 8px; height: 8px; border-radius: 50%; background: #D5DCEA; flex: none; }
+  .task.run { border-color: #1C52B8; box-shadow: 0 0 0 3px rgba(28,82,184,.12); } .task.run .st { color: #1C52B8; } .task.run .st i { background: #1C52B8; animation: blink .8s infinite; }
+  .task.ok { border-color: #16A34A; border-left-color: #16A34A; } .task.ok .st { color: #16A34A; } .task.ok .st i { background: #16A34A; }
+  .task.retry { border-color: #F59E0B; background: #FFFBEB; } .task.retry .st { color: #B45309; } .task.retry .st i { background: #F59E0B; animation: blink .8s infinite; }
+  .foot { flex: none; display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; padding: 10px 16px; border-top: 1px solid #E3E8F2; background: #fff; }
+  .foot h4 { font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #8A97B5; margin-bottom: 7px; }
+  .runs { display: flex; gap: 4px; align-items: flex-end; height: 40px; }
+  .runs i { width: 12px; border-radius: 3px; background: #16A34A; opacity: .85; }
+  .runs i.warn { background: #F59E0B; } .runs i.cur { background: #1C52B8; animation: blink 1s infinite; }
+  .foot .log { border: 0; padding: 0; height: 58px; }
+  @media (max-width: 860px) { .stage { gap: 16px; padding: 10px; } .task .op { display: none; } .task { padding: 5px 7px; } .task .n { font-size: 10px; } .foot { grid-template-columns: 1fr; gap: 6px; } .runs { height: 24px; } }
+  .foot > div, .head h3 { min-width: 0; } .head h3 { overflow: hidden; } .head h3 small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-height: 560px) { .task .op { display: none; } .items { gap: 10px; } .head { padding: 7px 14px; } .head img { width: 24px; height: 24px; } .foot { padding: 6px 14px; } .runs { height: 26px; } .foot .log { height: 52px; font-size: 10px; line-height: 1.55; } }
+  /* celular: etapas empilhadas */
+  @media (max-width: 560px) {
+    body { overflow: auto; }
+    .wrap { height: auto; min-height: 100%; align-content: start; }
+    .win { height: auto; align-self: start; }
+    .lines { display: none; }
+    .stage { display: flex; flex-direction: column; gap: 0; padding: 12px; }
+    .col h5 { margin-bottom: 6px; font-size: 10px; }
+    .col + .col::before { content: ""; display: block; width: 2px; height: 10px; margin: 3px 0 4px 18px; background: linear-gradient(#9FD8B3, #1C52B8); border-radius: 2px; }
+    .items { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0; }
+    .task { padding: 6px 8px; } .task .n { font-size: 10.5px; } .task .op { display: block; font-size: 9.5px; } .task .st { font-size: 10px; margin-top: 3px; }
+    .head h3 small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .head p span { display: none; }
+    .foot { grid-template-columns: 1fr; gap: 6px; } .runs { height: 26px; } .foot .log { height: 54px; font-size: 10px; line-height: 1.6; }
+  }
+  body.print .side, body.print .head p { display: none; }
+  body.print .wrap { padding: 0; display: block; background: #fff; }
+  body.print .win { border-radius: 0; border: 0; box-shadow: none; height: 100vh; }
+  body.print .foot > div:last-child { display: none; }
+  @media (max-width: 560px) { body.print .task .op { display: none; } }
+  body.print .foot { padding: 8px 12px; } body.print .foot h4 { margin-bottom: 4px; } body.print .runs { height: 22px; }
+  body.print .stage { flex: 1; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="side">
+    <span class="tag">Engenharia de Dados</span>
+    <h1>Um <span>pipeline</span> que roda sozinho todo dia.</h1>
+    <p class="lead">Uma rotina orquestrada extrai os dados de cada sistema, valida a qualidade, transforma e publica antes de o time chegar. Se algo falha, tenta de novo e avisa.</p>
+    <div class="stack"><span>Orquestração</span><span>Testes de qualidade</span><span>Retentativa automática</span><span>Alertas</span></div>
+    <p class="note">Montado na ferramenta que fizer mais sentido para a sua empresa. Valores ilustrativos.</p>
+  </section>
+
+  <div class="win">
+    <div class="head"><img src="data:image/png;base64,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" alt="Sousa Consultoria"><h3>Sousa Consultoria<small class="mono">rotina carga_comercial_diaria · agendada 05:00</small></h3><p><i></i><span id="status">aguardando agendamento</span></p></div>
+    <div class="stage" id="stage">
+      <svg class="lines" id="lines"></svg>
+      <div class="col"><h5>Extração · Carga</h5><div class="items" id="c0"></div></div>
+      <div class="col"><h5>Qualidade</h5><div class="items" id="c1"></div></div>
+      <div class="col"><h5>Transformação</h5><div class="items" id="c2"></div></div>
+      <div class="col"><h5>Publicação</h5><div class="items" id="c3"></div></div>
+    </div>
+    <div class="foot">
+      <div><h4>Últimas 14 execuções</h4><div class="runs" id="runs"></div></div>
+      <div><h4>Log da execução</h4><div class="log" id="log"></div></div>
+    </div>
+  </div>
+</div>
+<script>
+if (/[?&]print/.test(location.search)) document.body.classList.add('print');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const $ = id => document.getElementById(id);
+const T = {
+  erp: [0, 'extrair_pedidos', 'ERP → camada bruta'], wms: [0, 'extrair_estoque', 'WMS → camada bruta'], fin: [0, 'extrair_financeiro', 'API do ERP → camada bruta'],
+  dq: [1, 'validar_qualidade', '18 regras de qualidade'],
+  dbt: [2, 'transformar_modelos', '42 modelos + testes'],
+  pbi: [3, 'atualizar_dashboards', 'datasets dos painéis'], zap: [3, 'notificar_diretoria', 'resumo por WhatsApp / e-mail']
+};
+const node = {};
+for (const k in T) {
+  const [c, n, op] = T[k], d = document.createElement('div'); d.className = 'task';
+  d.innerHTML = `<div class="n">${n}</div><div class="op">${op}</div><div class="st"><i></i><span>na fila</span></div>`;
+  $('c' + c).appendChild(d); node[k] = d;
+}
+const set = (k, c, txt) => { node[k].className = 'task ' + c; node[k].querySelector('.st span').textContent = txt; };
+const E = [['erp', 'dq'], ['wms', 'dq'], ['fin', 'dq'], ['dq', 'dbt'], ['dbt', 'pbi'], ['dbt', 'zap']];
+const svg = $('lines'), paths = {}, pst = {};
+function draw() {
+  const st = $('stage').getBoundingClientRect(); svg.setAttribute('viewBox', `0 0 ${st.width} ${st.height}`); svg.innerHTML = '';
+  for (const [a, b] of E) {
+    const A = node[a].getBoundingClientRect(), B = node[b].getBoundingClientRect();
+    const x1 = A.right - st.left, y1 = A.top - st.top + A.height / 2, x2 = B.left - st.left, y2 = B.top - st.top + B.height / 2, m = (x1 + x2) / 2;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', `M${x1} ${y1} C ${m} ${y1}, ${m} ${y2}, ${x2} ${y2}`); p.setAttribute('class', pst[a + b] || ''); svg.appendChild(p); paths[a + b] = p;
+  }
+}
+const edge = (id, c) => { pst[id] = c; paths[id] && paths[id].setAttribute('class', c); };
+window.addEventListener('resize', draw);
+let start = Date.now();
+const el = () => Math.round((Date.now() - start) / 1000 * 14);
+const hh = () => { const s = 5 * 3600 + el(); return [s / 3600, s % 3600 / 60, s % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':'); };
+const dur = s => `${Math.floor(s / 60)}m${String(s % 60).padStart(2, '0')}s`;
+function log(h) { const d = document.createElement('div'); d.innerHTML = `<i>${hh()}</i>  ${h}`; $('log').appendChild(d); while ($('log').children.length > 3) $('log').firstChild.remove(); }
+const HIST = [[62, ''], [58, ''], [66, ''], [80, 'warn'], [60, ''], [57, ''], [63, ''], [61, ''], [59, ''], [64, ''], [78, 'warn'], [60, ''], [62, '']];
+function runs(cur) { $('runs').innerHTML = ''; HIST.slice(-13).concat(cur ? [[45, 'cur']] : []).forEach(([h, c]) => { const i = document.createElement('i'); i.style.height = Math.round(h / 80 * 100) + '%'; if (c) i.className = c; $('runs').appendChild(i); }); }
+async function task(k, secs, msg, ins = []) {
+  ins.forEach(e => edge(e, 'live')); set(k, 'run', 'executando');
+  const t0 = el(); await sleep(secs * 1000);
+  set(k, 'ok', 'sucesso · ' + dur(el() - t0)); ins.forEach(e => edge(e, 'ok'));
+  log(`<b>✓</b> ${T[k][1]}: ${msg}`);
+}
+let n = 0;
+async function run() {
+  n++; const retry = n % 2 === 0; start = Date.now();
+  for (const k in T) set(k, '', 'na fila'); for (const e in pst) edge(e, '');
+  $('log').innerHTML = ''; runs(true);
+  $('status').textContent = 'em execução · iniciada às 05:00:00'; log('rotina carga_comercial_diaria iniciada pelo agendador');
+  await sleep(600);
+  const fin = (async () => {
+    if (retry) { set('fin', 'run', 'executando'); await sleep(1500); set('fin', 'retry', 'timeout · nova tentativa 2/3'); log('<em>!</em> extrair_financeiro: timeout na API do ERP, nova tentativa em 30 s'); await sleep(1600); }
+    await task('fin', 1.6, '34.033 títulos carregados');
+  })();
+  await Promise.all([task('erp', 2.5, '308.412 linhas (incremental)'), task('wms', 1.8, '71.251 linhas'), fin]);
+  await task('dq', 2.1, '18 de 18 regras aprovadas', ['erpdq', 'wmsdq', 'findq']);
+  await task('dbt', 2.6, '42 modelos e 56 testes ok', ['dqdbt']);
+  await Promise.all([task('pbi', 1.6, '12 datasets atualizados', ['dbtpbi']), task('zap', 1.1, 'resumo enviado', ['dbtzap'])]);
+  const d = dur(el());
+  $('status').textContent = (retry ? 'sucesso com 1 retry · ' : 'sucesso · ') + 'duração ' + d;
+  HIST.push([retry ? 78 : 60, retry ? 'warn' : '']); runs(false);
+  log(`<b>✓</b> rotina concluída em ${d}`);
+  await sleep(7000); run();
+}
+runs(false);
+requestAnimationFrame(() => { draw(); setTimeout(run, 800); });
+</script>
+</body>
+</html>

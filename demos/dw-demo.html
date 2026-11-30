@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Warehouse — demonstração | Sousa Consultoria</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; background: #F3F6FC; color: #0A1A4A; overflow: hidden; }
+  .wrap { height: 100%; display: grid; grid-template-columns: minmax(230px, 0.55fr) 1.45fr; gap: 3vw; padding: 3.5vh 3.5vw; }
+  .side { align-self: start; padding-top: 2vh; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1C52B8; border: 1px solid #1C52B8; padding: .55em 1.3em; border-radius: 30px; }
+  h1 { margin-top: 2vh; font-size: clamp(20px, 2vw, 32px); line-height: 1.15; font-weight: 800; }
+  h1 span { color: #1C52B8; }
+  .lead { margin-top: 1.4vh; font-size: clamp(13px, 1vw, 15px); line-height: 1.6; color: #6B7A99; }
+  .stack { margin-top: 2.4vh; display: flex; flex-wrap: wrap; gap: 6px; }
+  .stack span { font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 8px; background: #fff; border: 1px solid #E3E8F2; color: #0F2A6E; }
+  .note { margin-top: 1.6vh; font-size: 11.5px; color: #8A97B5; }
+  .win { align-self: center; height: min(93vh, 860px); display: flex; flex-direction: column; background: #fff; border: 1px solid #E3E8F2; border-radius: 16px; overflow: hidden;
+         box-shadow: 0 24px 50px -30px rgba(15,42,110,.45); min-width: 0; }
+  .head { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #0F2A6E; color: #fff; }
+  .head img { width: 30px; height: 30px; object-fit: contain; }
+  .head h3 { font-size: 14px; font-weight: 700; line-height: 1.2; }
+  .head h3 small { display: block; font-size: 11.5px; font-weight: 500; color: rgba(255,255,255,.7); }
+  .head p { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .head p i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.25); animation: blink 1.4s infinite; }
+  .mono { font-family: Consolas, "Cascadia Mono", "SFMono-Regular", monospace; }
+  .log { flex: none; padding: 8px 16px 10px; border-top: 1px solid #E3E8F2; font: 11.5px/1.6 Consolas, "Cascadia Mono", monospace; color: #6B7A99; height: 74px; overflow: hidden; background: #fff; }
+  .log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: fadein .35s ease both; }
+  .log b { color: #16A34A; } .log em { font-style: normal; color: #B45309; font-weight: 700; } .log i { font-style: normal; color: #1C52B8; }
+  @keyframes blink { 50% { opacity: .35; } }
+  @keyframes fadein { from { opacity: 0; transform: translateY(3px); } }
+  @keyframes flow { to { stroke-dashoffset: -12; } }
+  @media (max-width: 860px) {
+    .wrap { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 10px; padding: 12px; }
+    .side { padding: 0; } .tag, .lead, .stack, .note { display: none; } h1 { margin: 0; font-size: 17px; } h1 br { display: none; }
+    .win { height: auto; min-height: 0; align-self: stretch; } .head p { font-size: 11px; } .log { height: 58px; font-size: 10.5px; }
+  }
+
+  .stage { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: .75fr 1.25fr 1.25fr 1.5fr; gap: 20px; padding: 14px 18px 12px; background: #F7F9FD; }
+  .lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .lines path { fill: none; stroke: #D5DCEA; stroke-width: 1.5; transition: stroke .3s; }
+  .lines path.live { stroke: #1C52B8; stroke-dasharray: 6 6; animation: flow .6s linear infinite; }
+  .lines path.ok { stroke: #9FD8B3; }
+  .col { position: relative; z-index: 1; display: flex; flex-direction: column; min-width: 0; }
+  .col h5 { font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #8A97B5; margin-bottom: 8px; white-space: nowrap; }
+  .col h5 b { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 5px; font-size: 9.5px; letter-spacing: .06em; color: #fff; }
+  .b-bronze { background: #B7791F; } .b-silver { background: #8A97B5; } .b-gold { background: #D4A72C; }
+  .items { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 6px; }
+  .it { background: #fff; border: 1px solid #D5DCEA; border-radius: 10px; padding: 7px 10px; transition: border-color .3s, box-shadow .3s, background .3s; min-width: 0; }
+  .it .n { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .it .s { font-size: 11px; color: #6B7A99; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .it .mono.n { font-size: 10.5px; font-weight: 600; color: #0F2A6E; white-space: normal; overflow-wrap: normal; line-height: 1.3; }
+  .it .s { white-space: normal; }
+  .it.on { border-color: #1C52B8; box-shadow: 0 0 0 3px rgba(28,82,184,.12); }
+  .it.ok { border-color: #16A34A; }
+  .bar { height: 4px; border-radius: 4px; background: #EEF1F7; margin-top: 5px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: #1C52B8; transition: width .9s ease; }
+  .it.ok .bar i { background: #16A34A; }
+  .tests { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+  .tests span { font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: #EEF1F7; color: #8A97B5; transition: all .3s; }
+  .tests span.ok { background: #DCFCE7; color: #15803D; }
+  /* estrela */
+  .star { flex: 1; display: grid; text-align: center; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); gap: 8px; align-content: center; }
+  .star .it { opacity: .25; transition: opacity .5s, border-color .3s; }
+  .star .it.show { opacity: 1; }
+  .star .fact { grid-column: 1 / span 2; background: #0F2A6E; border-color: #0F2A6E; color: #fff; text-align: center; padding: 10px; }
+  .star .fact .mono.n { color: #fff; font-size: 12.5px; } .star .fact .s { color: rgba(255,255,255,.75); }
+  .star .dim { background: #E6EEFF; border-color: #8EC5FF; padding: 6px 4px; }
+  .star .dim .mono.n { font-size: 10.5px; overflow-wrap: normal; }
+  .use { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
+  .use span { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid #D5DCEA; color: #8A97B5; background: #fff; transition: all .4s; }
+  .use span.on { background: #16A34A; border-color: #16A34A; color: #fff; }
+  .stage { overflow: hidden; }
+  #c0 .n { white-space: normal; overflow-wrap: normal; }
+  @media (max-height: 760px) { #c0 .it { padding: 4px 6px; } #c0 .n { font-size: 10.5px; } }
+  @media (max-width: 1000px) { .star { gap: 5px; } .star .dim { padding: 4px 3px; } .star .dim .mono.n { font-size: 9.5px; } .use { gap: 4px; } .use span { font-size: 10px; padding: 3px 8px; } }
+  .items { min-height: 0; }
+  @media (max-height: 760px) {
+    .stage { padding: 10px 14px 8px; gap: 18px; }
+    .col h5 { margin-bottom: 5px; }
+    .items { gap: 4px; }
+    .it { padding: 4px 8px; border-radius: 8px; }
+    .it .n { font-size: 11.5px; } .it .mono.n { font-size: 10px; } .it .s { font-size: 10px; }
+    #c0 .s, .tests { display: none; }
+    .bar { margin-top: 3px; height: 3px; }
+    .star { gap: 5px; } .star .fact { padding: 6px; } .use { margin-top: 6px; } .use span { padding: 3px 8px; font-size: 10.5px; }
+    .log { height: 64px; font-size: 10.5px; line-height: 1.5; }
+    .stage { grid-template-columns: .75fr 1.25fr 1.25fr 1.4fr; gap: 14px; }
+  }
+  @media (max-width: 860px) { .stage { gap: 14px; padding: 10px; } .it { padding: 5px 7px; } .it .n { font-size: 11px; } .it .mono.n { font-size: 10px; } .it .s { font-size: 9.5px; } .tests { display: none; } }
+  /* quadro baixo (site em notebooks): tudo cabe sem cortar */
+  @media (max-height: 560px) {
+    .stage { padding: 8px 12px 6px; gap: 12px; }
+    .col h5 { margin-bottom: 4px; font-size: 9.5px; }
+    .items { gap: 3px; justify-content: space-between; }
+    .it { padding: 3px 7px; }
+    .it .n { font-size: 11px; } .it .mono.n { font-size: 9.5px; line-height: 1.2; } .it .s { font-size: 9.5px; margin-top: 0; }
+    #c0 .s, .tests { display: none; }
+    .star { gap: 4px; } .star .fact { padding: 5px; } .star .fact .mono.n { font-size: 11px; } .star .fact .s { font-size: 9px; }
+    .star .dim { padding: 3px; } .star .dim .mono.n { font-size: 9px; }
+    .use { margin-top: 5px; gap: 3px; } .use span { padding: 2px 7px; font-size: 9.5px; }
+    .log { height: 56px; padding: 5px 14px; font-size: 10px; line-height: 1.45; }
+    .head { padding: 7px 14px; } .head img { width: 24px; height: 24px; } .head h3 { font-size: 13px; } .head h3 small { font-size: 10.5px; }
+  }
+  @media (max-height: 560px) and (max-width: 860px) { .wrap { gap: 8px; padding: 10px 12px; } h1 { font-size: 15px; } }
+
+  /* celular: camadas empilhadas, de cima para baixo */
+  @media (max-width: 560px) {
+    body { overflow: auto; }
+    .wrap { height: auto; min-height: 100%; align-content: start; }
+    .win { height: auto; align-self: start; }
+    .lines { display: none; }
+    .stage { display: flex; flex-direction: column; gap: 0; padding: 12px; }
+    .col h5 { font-size: 10px; margin: 0 0 6px; display: flex; align-items: center; }
+    .col + .col::before { content: ""; display: block; width: 2px; height: 10px; margin: 3px 0 4px 18px; background: linear-gradient(#9FD8B3, #1C52B8); border-radius: 2px; }
+    .items { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 5px; }
+    .it { padding: 5px 8px; border-radius: 8px; }
+    #c0 .it .n { font-size: 11.5px; } #c0 .s { display: none; }
+    #c1, #c2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    #c1 .it, #c2 .it { padding: 4px 7px; }
+    .it .mono.n { font-size: 9.5px; line-height: 1.25; } .it .s { font-size: 9px; margin-top: 0; }
+    .bar { margin-top: 3px; height: 3px; }
+    .head h3 small { white-space: nowrap; } .head p span { display: none; }
+    .tests { display: none; }
+    .star { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .star .fact { grid-column: 1 / -1; order: -1; padding: 7px; }
+    .star .dim { padding: 4px 2px; } .star .dim .mono.n { font-size: 9.5px; }
+    .use { justify-content: flex-start; margin-top: 8px; } .use span { font-size: 10px; padding: 3px 9px; }
+    .log { height: 62px; font-size: 10px; line-height: 1.5; padding: 6px 12px; }
+  }
+  /* modo print (capa do card no celular): só a janela */
+  body.print .side, body.print .head p { display: none; }
+  body.print .wrap { padding: 0; display: block; background: #fff; }
+  body.print .win { border-radius: 0; border: 0; box-shadow: none; height: 100vh; }
+  body.print .head p span { display: inline; font-size: 10.5px; }
+  body.print .log, body.print .use { display: none; }
+  body.print .stage { flex: 1; justify-content: space-between; padding-bottom: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="side">
+    <span class="tag">Engenharia de Dados</span>
+    <h1>Das fontes soltas a um <span>Data Warehouse</span> confiável.</h1>
+    <p class="lead">Arquitetura em camadas (bronze, silver, gold): os dados chegam brutos de qualquer sistema, são testados e padronizados e viram um modelo estrela pronto para BI e IA, na tecnologia que fizer mais sentido para a sua empresa.</p>
+    <div class="stack"><span>Arquitetura em camadas</span><span>Testes de qualidade</span><span>Carga incremental</span><span>Modelo estrela</span></div>
+    <p class="note">Funciona em nuvem ou local, com a stack que você já usa. Valores ilustrativos.</p>
+  </section>
+
+  <div class="win">
+    <div class="head"><img src="data:image/png;base64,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" alt="Sousa Consultoria"><h3>Sousa Consultoria<small>Data Warehouse · arquitetura em camadas</small></h3><p><i></i><span id="status">preparando…</span></p></div>
+    <div class="stage" id="stage">
+      <svg class="lines" id="lines"></svg>
+      <div class="col"><h5>Fontes</h5><div class="items" id="c0"></div></div>
+      <div class="col"><h5><b class="b-bronze">BRONZE</b>raw</h5><div class="items" id="c1"></div></div>
+      <div class="col"><h5><b class="b-silver">SILVER</b>staging</h5><div class="items" id="c2"></div></div>
+      <div class="col"><h5><b class="b-gold">GOLD</b>marts</h5>
+        <div class="star" id="star"></div>
+        <div class="use" id="use"><span>Dashboards</span><span>Agente de IA</span><span>Modelos de ML</span></div>
+      </div>
+    </div>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+<script>
+if (/[?&]print/.test(location.search)) document.body.classList.add('print');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const $ = id => document.getElementById(id);
+const SRC = [
+  ['ERP', 'pedidos e itens', 'raw_erp.pedido_item', 'stg_erp__pedido_itens', 308412],
+  ['CRM', 'cadastro de clientes', 'raw_crm.cliente', 'stg_crm__clientes', 4633],
+  ['WMS', 'posição de estoque', 'raw_wms.estoque_posicao', 'stg_wms__estoque', 71251],
+  ['Financeiro', 'contas a receber', 'raw_fin.titulo_receber', 'stg_fin__titulos', 34033],
+  ['Planilhas', 'metas comerciais', 'raw_sheets.meta_vendas', 'stg_sheets__metas', 806]];
+const fmt = n => n.toLocaleString('pt-BR');
+const br = t => t.replace(/(\.|__)/g, '$1<wbr>');
+const mk = (html, cls = 'it') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
+const c0 = SRC.map(s => $('c0').appendChild(mk(`<div class="n">${s[0]}</div><div class="s">${s[1]}</div>`)));
+const c1 = SRC.map(s => $('c1').appendChild(mk(`<div class="mono n">${br(s[2])}</div><div class="s">0 linhas</div><div class="bar"><i></i></div>`)));
+const c2 = SRC.map(s => $('c2').appendChild(mk(`<div class="mono n">${br(s[3])}</div><div class="tests"><span>único</span><span>não nulo</span><span>integridade</span></div>`)));
+const star = $('star');
+const fact = mk('<div class="mono n">fct_vendas</div><div class="s">308 mil linhas · grão: item do pedido</div>', 'it fact');
+const DIMS = ['dim_cliente', 'dim_produto', 'dim_calendario', 'dim_vendedor', 'dim_regiao', 'dim_canal'];
+const dims = DIMS.map(d => mk(`<div class="mono n">${d}</div>`, 'it dim'));
+dims.slice(0, 2).forEach(d => star.appendChild(d)); star.appendChild(fact); dims.slice(2).forEach(d => star.appendChild(d));
+const uses = [...$('use').children];
+
+// conectores desenhados a partir da posição real dos cartões
+const svg = $('lines'), paths = {};
+function draw() {
+  const st = $('stage').getBoundingClientRect(); svg.setAttribute('viewBox', `0 0 ${st.width} ${st.height}`); svg.innerHTML = '';
+  const R = e => { const r = e.getBoundingClientRect(); return { l: r.left - st.left, r: r.right - st.left, y: r.top - st.top + r.height / 2 }; };
+  const link = (id, a, b) => { const A = R(a), B = R(b), m = (A.r + B.l) / 2;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', `M${A.r} ${A.y} C ${m} ${A.y}, ${m} ${B.y}, ${B.l} ${B.y}`); p.setAttribute('class', paths[id] ? paths[id].getAttribute('class') : '');
+    svg.appendChild(p); paths[id] = p; };
+  SRC.forEach((_, i) => { link('a' + i, c0[i], c1[i]); link('b' + i, c1[i], c2[i]); link('c' + i, c2[i], fact); });
+}
+const state = {}; const setP = (id, c) => { state[id] = c; paths[id] && paths[id].setAttribute('class', c); };
+window.addEventListener('resize', () => { draw(); for (const k in state) setP(k, state[k]); });
+const t = () => new Date().toLocaleTimeString('pt-BR');
+function log(h) { const d = document.createElement('div'); d.innerHTML = `<i>${t()}</i>  ${h}`; $('log').appendChild(d); while ($('log').children.length > 3) $('log').firstChild.remove(); }
+const status = s => $('status').textContent = s;
+
+async function run() {
+  [...c0, ...c1, ...c2].forEach(e => e.classList.remove('on', 'ok'));
+  c1.forEach(e => { e.querySelector('.s').textContent = '0 linhas'; e.querySelector('.bar i').style.width = 0; });
+  c2.forEach(e => e.querySelectorAll('.tests span').forEach(s => s.classList.remove('ok')));
+  [fact, ...dims].forEach(e => e.classList.remove('show')); uses.forEach(u => u.classList.remove('on'));
+  for (const k in state) setP(k, ''); $('log').innerHTML = '';
+  status('extraindo das fontes para a camada bronze…'); log('início da carga incremental');
+  for (let i = 0; i < SRC.length; i++) {
+    c0[i].classList.add('on'); c1[i].classList.add('on'); setP('a' + i, 'live');
+    c1[i].querySelector('.bar i').style.width = '100%';
+    const s = c1[i].querySelector('.s');
+    for (let k = 1; k <= 18; k++) { s.textContent = fmt(Math.round(SRC[i][4] * k / 18)) + ' linhas'; await sleep(45); }
+    c0[i].classList.replace('on', 'ok'); c1[i].classList.replace('on', 'ok'); setP('a' + i, 'ok');
+    log(`<b>✓</b> ${SRC[i][2]}: ${fmt(SRC[i][4])} linhas`);
+  }
+  await sleep(400);
+  status('silver: padronizando e testando a qualidade…');
+  for (let i = 0; i < SRC.length; i++) {
+    c2[i].classList.add('on'); setP('b' + i, 'live');
+    for (const sp of c2[i].querySelectorAll('.tests span')) { await sleep(170); sp.classList.add('ok'); }
+    c2[i].classList.replace('on', 'ok'); setP('b' + i, 'ok');
+  }
+  log('<b>✓</b> 15 testes de qualidade aprovados · 312 duplicados removidos');
+  await sleep(400);
+  status('gold: montando o modelo estrela…');
+  SRC.forEach((_, i) => setP('c' + i, 'live'));
+  fact.classList.add('show'); log('<b>✓</b> fct_vendas materializada (incremental)');
+  for (const d of dims) { await sleep(320); d.classList.add('show'); }
+  SRC.forEach((_, i) => setP('c' + i, 'ok'));
+  log('<b>✓</b> 6 dimensões publicadas com chaves substitutas');
+  for (const u of uses) { await sleep(350); u.classList.add('on'); }
+  status('pronto · dados atualizados às ' + t().slice(0, 5));
+  log('<b>✓</b> carga concluída em 3m48s · consumidores notificados');
+  await sleep(7500);
+  run();
+}
+requestAnimationFrame(() => { draw(); setTimeout(run, 700); });
+</script>
+</body>
+</html>
